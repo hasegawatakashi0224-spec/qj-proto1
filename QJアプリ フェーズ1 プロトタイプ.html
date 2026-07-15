@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>re-quest/QJ プロトタイプ</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.24.0/dist/tabler-icons.min.css">
+<style>
+:root{
+  --navy:#1E2761; --blue:#4A6FBF; --ice:#E8F0FE; --iceborder:#C9D8F5;
+  --bg:#F4F6FB; --card:#FFFFFF; --line:#E3E8F2;
+  --ink:#22242C; --sub:#6B7280; --mut:#9AA1AE;
+  --ok:#1D7A4F; --okbg:#E4F4EC; --warnbg:#FBF1DC; --warn:#8A5B0B;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;}
+.app{max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column;}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;}
+header .logo{font-weight:700;font-size:16px;color:var(--navy);}
+.chip{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--ice);color:var(--navy);font-weight:600;}
+.chip.ok{background:var(--okbg);color:var(--ok);}
+.chip.warn{background:var(--warnbg);color:var(--warn);}
+main{flex:1;padding:14px 14px 84px;}
+.screen{display:none;}
+.screen.active{display:block;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;}
+.muted{color:var(--sub);font-size:12px;}
+.small{font-size:11px;color:var(--mut);}
+.bar{height:7px;background:var(--bg);border-radius:999px;overflow:hidden;}
+.bar>div{height:7px;background:var(--blue);border-radius:999px;transition:width .3s;}
+.mission{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:13px;cursor:pointer;}
+.mission i{font-size:19px;color:var(--mut);}
+.mission.done{color:var(--mut);text-decoration:line-through;}
+.mission.done i{color:var(--ok);}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--ice);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;}
+.photo{height:140px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px;gap:6px;margin:10px 0;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--iceborder);background:var(--card);color:var(--navy);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn.on{background:var(--ice);}
+.btn.full{width:100%;border-radius:10px;padding:11px;}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff;}
+.btn:disabled{opacity:.9;}
+.btn.applied{background:var(--okbg);border-color:var(--okbg);color:var(--ok);}
+.badges{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;font-size:10px;color:var(--sub);}
+.badge-ic{width:46px;height:46px;margin:0 auto 5px;border-radius:50%;background:var(--ice);display:flex;align-items:center;justify-content:center;}
+.badge-ic i{font-size:20px;color:var(--navy);}
+.locked{opacity:.32;}
+.locked .badge-ic{background:var(--bg);}
+.locked .badge-ic i{color:var(--mut);}
+.timeline{border-left:2px solid var(--iceborder);padding-left:12px;font-size:13px;}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;}
+nav .inner{max-width:430px;margin:0 auto;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);}
+.tab{flex:1;border:none;background:none;text-align:center;padding:9px 0 10px;font-size:10px;color:var(--mut);cursor:pointer;font-family:inherit;}
+.tab i{display:block;font-size:22px;margin-bottom:2px;}
+.tab.on{color:var(--navy);font-weight:700;}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;width:calc(100% - 48px);max-width:380px;background:var(--navy);color:#fff;border-radius:12px;padding:12px 15px;font-size:12.5px;display:none;align-items:center;gap:9px;z-index:9;}
+#toast i{font-size:19px;flex-shrink:0;}
+h3{font-size:14px;margin-bottom:9px;}
+.row{display:flex;align-items:center;gap:9px;}
+.pill-note{background:var(--ice);border:none;}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <span class="logo">re-quest/QJ</span>
+  <span style="display:flex;gap:9px;align-items:center;">
+    <span class="chip"><i class="ti ti-flame"></i> 連続<span id="streak">7</span>日</span>
+    <i class="ti ti-bell" style="font-size:19px;color:var(--sub);"></i>
+  </span>
+</header>
+<main>
+
+<section class="screen active" id="scr-home">
+  <p class="muted" style="margin-bottom:9px;">おはようございます、ハルカさん</p>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+      <h3 style="margin:0;">今日のミッション</h3><span class="small"><span id="mdone">1</span>/3 完了</span>
+    </div>
+    <div class="bar" style="margin-bottom:9px;"><div id="mbar" style="width:33%;"></div></div>
+    <div id="missions"></div>
+  </div>
+  <p class="small" style="margin:14px 2px 7px;">あなたへのおすすめ</p>
+  <div class="card">
+    <span class="chip">インタビュー</span>
+    <p style="font-weight:700;margin:9px 0 5px;font-size:15px;">表参道で指名No.1になるまでの3年間</p>
+    <p class="muted">アシスタント時代の練習法と、SNSとの付き合い方を聞きました。</p>
+  </div>
+  <div class="card">
+    <span class="chip warn">今日の占い</span>
+    <p class="muted" style="margin-top:9px;">みずがめ座：新しい技術に挑戦すると吉。カラー剤の在庫確認も忘れずに。</p>
+  </div>
+  <div class="card">
+    <span class="chip ok">あるある</span>
+    <p class="muted" style="margin-top:9px;">「すきま時間にセルフカット」ができる職業、それが私たち。</p>
+  </div>
+</section>
+
+<section class="screen" id="scr-comm">
+  <p class="small" style="margin:2px 2px 9px;">みんなの作品</p>
+  <div class="card">
+    <div class="row">
+      <div class="avatar">MK</div>
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:13px;">ミク <span class="chip" style="font-size:10px;">ゴールドスタイリスト</span></div>
+        <div class="small">吉祥寺・スタイリスト4年目</div>
+      </div>
+      <button class="btn" data-follow>フォロー</button>
+    </div>
+    <div class="photo"><i class="ti ti-photo" style="font-size:22px;"></i>作品写真：切りっぱなしボブ</div>
+    <div class="row">
+      <button class="btn" data-like data-count="24"><i class="ti ti-heart"></i><span>24</span></button>
+      <span class="small"><i class="ti ti-message-circle"></i> 6</span>
+      <span class="chip" style="margin-left:auto;">#ボブ</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <div class="avatar" style="background:var(--okbg);color:var(--ok);">RT</div>
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:13px;">リョウタ</div>
+        <div class="small">札幌・アシスタント2年目</div>
+      </div>
+      <button class="btn" data-follow>フォロー</button>
+    </div>
+    <div class="photo"><i class="ti ti-photo" style="font-size:22px;"></i>作品写真：ハイトーンレイヤー</div>
+    <div class="row">
+      <button class="btn" data-like data-count="11"><i class="ti ti-heart"></i><span>11</span></button>
+      <span class="small"><i class="ti ti-message-circle"></i> 2</span>
+      <span class="chip ok" style="margin-left:auto;">#ハイトーン</span>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="scr-my">
+  <div class="card" style="text-align:center;">
+    <div class="avatar" style="width:60px;height:60px;font-size:19px;margin:0 auto 9px;">HA</div>
+    <div style="font-weight:700;font-size:16px;">ハルカ</div>
+    <span class="chip" style="margin-top:4px;">シルバースタイリスト</span>
+    <div style="margin-top:14px;text-align:left;">
+      <div class="row" style="justify-content:space-between;margin-bottom:5px;">
+        <span class="small">キャリアパスポート充足率</span><span class="small"><span id="prof">70</span>%</span>
+      </div>
+      <div class="bar"><div id="pbar" style="width:70%;"></div></div>
+    </div>
+    <button class="btn full" id="addcert" style="margin-top:12px;"><i class="ti ti-plus"></i>資格を追加して充足率を上げる</button>
+  </div>
+  <div class="card">
+    <h3>獲得バッジ</h3>
+    <div class="badges" id="badges"></div>
+  </div>
+  <div class="card">
+    <h3>経歴</h3>
+    <div class="timeline">
+      <p style="margin-bottom:9px;"><b>hair salon LUCE（渋谷）</b><br><span class="small">2024年4月〜現在・スタイリスト</span></p>
+      <p><b>salon primo（横浜）</b><br><span class="small">2022年4月〜2024年3月・アシスタント</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="scr-job">
+  <div class="card pill-note">
+    <p style="font-size:12.5px;color:var(--navy);"><i class="ti ti-id-badge-2"></i> キャリアパスポート連携済み。経歴・作品・資格が自動で応募書類になります。</p>
+  </div>
+  <p class="small" style="margin:2px 2px 9px;">あなたに合いそうな求人（QJ navi）</p>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div><div style="font-weight:700;">AVERIE hair 中目黒</div><div class="small">スタイリスト・月給28万〜・週休2日</div></div>
+      <span class="chip">マッチ度 92%</span>
+    </div>
+    <button class="btn full primary" data-apply style="margin-top:11px;"><i class="ti ti-send"></i>パスポートでワンタップ応募</button>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div><div style="font-weight:700;">nico hair design 自由が丘</div><div class="small">スタイリスト・月給26万〜・撮影サロン</div></div>
+      <span class="chip">マッチ度 87%</span>
+    </div>
+    <button class="btn full primary" data-apply style="margin-top:11px;"><i class="ti ti-send"></i>パスポートでワンタップ応募</button>
+  </div>
+</section>
+
+</main>
+
+<div id="toast"><i class="ti ti-award"></i><span id="toast-msg"></span></div>
+
+<nav><div class="inner">
+  <button class="tab on" data-tab="scr-home"><i class="ti ti-home"></i>ホーム</button>
+  <button class="tab" data-tab="scr-comm"><i class="ti ti-users"></i>コミュニティ</button>
+  <button class="tab" data-tab="scr-my"><i class="ti ti-user"></i>マイページ</button>
+  <button class="tab" data-tab="scr-job"><i class="ti ti-briefcase"></i>求人</button>
+</div></nav>
+</div>
+
+<script>
+var toastT=null;
+function toast(msg){var t=document.getElementById('toast');document.getElementById('toast-msg').textContent=msg;t.style.display='flex';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none';},2300);}
+document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){
+  document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById(b.dataset.tab).classList.add('active');window.scrollTo(0,0);
+});});
+var missions=[{t:'今日の記事を1本読む',done:true},{t:'今日の占いをチェック',done:false},{t:'誰かの作品にいいねする',done:false}];
+var mwrap=document.getElementById('missions');
+function renderM(){mwrap.innerHTML='';var n=0;missions.forEach(function(m){if(m.done)n++;
+  var r=document.createElement('div');r.className='mission'+(m.done?' done':'');
+  r.innerHTML='<i class="ti '+(m.done?'ti-circle-check':'ti-circle')+'"></i><span>'+m.t+'</span>';
+  r.addEventListener('click',function(){if(!m.done){m.done=true;renderM();
+    if(missions.every(function(x){return x.done;})){toast('バッジ獲得：毎日コツコツ');unlock(1);}
+    else{toast('ミッション達成。全部達成でバッジ獲得');}
+  }});
+  mwrap.appendChild(r);});
+  document.getElementById('mdone').textContent=n;
+  document.getElementById('mbar').style.width=Math.round(n/3*100)+'%';}
+renderM();
+var badges=[
+ {n:'初投稿',i:'ti-camera',on:true},{n:'毎日コツコツ',i:'ti-flame',on:false},
+ {n:'いいね上手',i:'ti-heart',on:false},{n:'C&G認証',i:'ti-certificate',on:true},
+ {n:'フェア来場',i:'ti-flag',on:true},{n:'ランクアップ',i:'ti-trending-up',on:false},
+ {n:'相談名人',i:'ti-message-circle',on:false},{n:'皆勤30日',i:'ti-calendar',on:false}];
+var bwrap=document.getElementById('badges');
+function renderB(){bwrap.innerHTML='';badges.forEach(function(b){
+  var d=document.createElement('div');if(!b.on)d.className='locked';
+  d.innerHTML='<div class="badge-ic"><i class="ti '+b.i+'"></i></div>'+b.n;
+  bwrap.appendChild(d);});}
+function unlock(i){badges[i].on=true;renderB();}
+renderB();
+var liked1=false;
+document.querySelectorAll('[data-like]').forEach(function(b){b.addEventListener('click',function(){
+  var s=b.querySelector('span');var c=parseInt(b.dataset.count,10);var on=b.classList.toggle('on');
+  s.textContent=on?c+1:c;
+  if(on&&!liked1){liked1=true;toast('バッジ獲得：いいね上手');unlock(2);missions[2].done=true;renderM();}
+});});
+document.querySelectorAll('[data-follow]').forEach(function(b){b.addEventListener('click',function(){
+  var on=b.classList.toggle('on');b.textContent=on?'フォロー中':'フォロー';});});
+var prof=70;
+document.getElementById('addcert').addEventListener('click',function(){
+  if(prof<100){prof=Math.min(100,prof+15);
+    document.getElementById('prof').textContent=prof;
+    document.getElementById('pbar').style.width=prof+'%';
+    toast(prof>=100?'キャリアパスポート完成。応募準備OK':'資格を追加しました（充足率 '+prof+'%）');}});
+document.querySelectorAll('[data-apply]').forEach(function(b){b.addEventListener('click',function(){
+  b.innerHTML='<i class="ti ti-check"></i>応募完了（パスポート送信済み）';
+  b.disabled=true;b.classList.remove('primary');b.classList.add('applied');
+  toast('応募が完了しました。書類作成は不要でした');});});
+</script>
+</body>
+</html>
